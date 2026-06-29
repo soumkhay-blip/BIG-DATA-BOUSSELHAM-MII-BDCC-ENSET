@@ -1,0 +1,1060 @@
+===== PAGE 1 =====
+Atelier Big Data Apache Airflow
+Atelier Big Data
+Apache Airflow pour l’orchestration des
+pipelines Big Data
+Filière :II-BDDC
+Module :Big Data
+Outils :Docker, Docker Compose, Apache Airflow, PythonOperator
+Objectifs de l’atelier
+À la fin de cet atelier, vous devez être capables de :
+— comprendre le rôle d’Apache Airflow dans les pipelines Big Data;
+— expliquer ce qu’est un DAG;
+— créer un pipeline simple avec plusieurs tâches;
+— utiliserPythonOperatorpour exécuter des fonctions Python;
+— simuler les étapes d’un pipeline Big Data;
+— définir l’ordre d’exécution des tâches;
+— exécuter un DAG depuis l’interface Web;
+— consulter les logs d’une tâche;
+— comprendre la planification automatique;
+— comprendre la gestion des erreurs et des reprises;
+— créer des dépendances parallèles dans un DAG;
+— expliquer pourquoi Airflow est important dans une architecture Data Engineering.
+1
+===== PAGE 2 =====
+Atelier Big Data Apache Airflow
+1 Introduction
+Dans les projets Big Data, les traitements de données sont rarement exécutés en une
+seule étape.
+Un pipeline de données peut contenir plusieurs étapes :
+1. récupérer les données depuis différentes sources;
+2. vérifier que les données sont disponibles;
+3. stocker les données brutes;
+4. nettoyer les données;
+5. transformer les données;
+6. calculer des indicateurs;
+7. stocker les résultats;
+8. générer un rapport;
+9. alimenter un tableau de bord.
+Ces étapes doivent être exécutées dans un ordre précis. Si une étape échoue, il faut
+pouvoir identifier l’erreur, consulter les logs et relancer le traitement.
+Apache Airflow permet d’automatiser et de surveiller ce type de pipeline.
+Définition
+Apache Airflow est une plateforme d’orchestration de workflows. Il permet de définir,
+planifier, exécuter et surveiller des pipelines sous forme de DAGs.
+1.1 Idée principale
+Apache Airflow ne remplace pas les outils de traitement comme Spark, Hadoop, Flink,
+Hive ou Kafka.
+Son rôle principal est d’organiser les traitements.
+Apache Airflow = chef d’orchestre des workflows
+Par exemple, Airflow peut organiser un pipeline comme suit :
+Ingestion→Stockage brut→Validation→Transformation→Chargement→
+Rapport
+2
+===== PAGE 3 =====
+Atelier Big Data Apache Airflow
+2 Concepts essentiels
+2.1 Utilisation d’Apache Airflow dans les pipelines Big Data
+Dans une architecture Big Data, les données passent généralement par plusieurs étapes
+avant d’être utilisées pour l’analyse ou la prise de décision.
+Un pipeline Big Data peut contenir les étapes suivantes :
+1. ingestion des données depuis des fichiers, APIs, bases de données ou applications;
+2. stockage des données brutes dans un Data Lake;
+3. validation de la qualité des données;
+4. nettoyage et transformation des données;
+5. traitement analytique avec Python, Spark ou Flink;
+6. chargement des résultats dans un Data Warehouse;
+7. visualisation avec des outils de Business Intelligence;
+8. génération de rapports ou de tableaux de bord.
+Dans ce type d’architecture, Apache Airflow joue le rôle d’orchestrateur.
+Cela signifie qu’il ne réalise pas forcément lui-même le traitement lourd des données,
+mais il organise l’exécution des différentes étapes.
+Sources→Data Lake→Traitement→Data Warehouse→Dashboard
+Airflow permet de répondre aux questions suivantes :
+— Quelle tâche doit être exécutée en premier?
+— Quelle tâche dépend d’une autre tâche?
+— Que faire si une tâche échoue?
+— Comment relancer automatiquement une tâche?
+— Comment consulter les logs?
+— Comment automatiser l’exécution quotidienne d’un pipeline?
+2.2 Importance d’Airflow dans un projet Big Data
+Dans un projet Big Data réel, il peut y avoir plusieurs outils différents :
+— un outil de stockage comme HDFS, MinIO ou Amazon S3;
+— un moteur de traitement comme Spark ou Flink;
+— une base analytique comme PostgreSQL, Hive ou BigQuery;
+— un outil de visualisation comme Superset, Power BI ou Tableau.
+Sans orchestrateur, il faut lancer manuellement chaque étape ou écrire des scripts diffi-
+ciles à maintenir.
+Avec Apache Airflow, le pipeline devient :
+3
+===== PAGE 4 =====
+Atelier Big Data Apache Airflow
+—automatisé: les tâches peuvent être exécutées selon une planification;
+—supervisé: l’état de chaque tâche est visible dans l’interface Web;
+—traçable: les logs et l’historique des exécutions sont conservés;
+—fiable: les erreurs sont détectées et certaines tâches peuvent être relancées;
+—maintenable: le pipeline est décrit sous forme de code Python;
+—compréhensible: la vue Graph permet de visualiser les dépendances.
+Remarque
+Le rôle d’Airflow n’est pas de remplacer les outils Big Data. Son rôle est de les coor-
+donner dans un pipeline cohérent et automatisé.
+2.3 Exemple simple d’utilisation
+Dans un projet Big Data, Airflow peut orchestrer le scénario suivant :
+Fichier CSV→Data Lake→Traitement Python/Spark→Base analytique→
+Dashboard
+Étape Exemple de tâche orchestrée par Airflow
+Ingestion Récupérer ou générer un fichier de ventes.
+Stockage Copier ou simuler le stockage du fichier dans une zone brute.
+Validation Vérifier que les données sont présentes et cohérentes.
+Transformation Nettoyer les données et créer de nouvelles colonnes.
+Traitement analytique Calculer des indicateurs comme le chiffre d’affaires par ville.
+Chargement Stocker les résultats dans une base analytique ou un fichier ré-
+sultat.
+Rapport Générer un résumé final du pipeline.
+2.4 DAG
+Définition
+Un DAG, ou Directed Acyclic Graph, est un graphe orienté sans cycle. Dans Airflow,
+un DAG représente un pipeline composé de plusieurs tâches.
+Un DAG définit :
+— les tâches à exécuter;
+— l’ordre d’exécution;
+— la fréquence d’exécution;
+— le comportement en cas d’échec.
+4
+===== PAGE 5 =====
+Atelier Big Data Apache Airflow
+2.5 Task
+Définition
+Une tâche est une étape individuelle dans un pipeline Airflow.
+Exemples de tâches :
+— vérifier l’existence d’un fichier;
+— générer un fichier CSV;
+— valider un schéma de données;
+— nettoyer les données;
+— calculer des indicateurs;
+— générer un rapport;
+— lancer un traitement Spark.
+2.6 Operator
+Définition
+Un Operator est un modèle de tâche. Il indique à Airflow comment exécuter une
+action.
+Operator Rôle
+PythonOperator Exécuter une fonction Python.
+BashOperator Exécuter une commande Bash.
+EmptyOperator Créer une tâche vide pour structurer un DAG.
+Dans cet atelier, nous allons utiliser principalementPythonOperator, car il permet de
+simuler facilement les étapes d’un pipeline Big Data avec du code Python.
+2.7 Scheduler
+Le scheduler est le composant qui décide quand les DAGs et les tâches doivent être
+exécutés.
+2.8 Worker
+Le worker est le composant qui exécute réellement les tâches.
+2.9 Web UI
+L’interface Web d’Airflow permet de :
+— voir la liste des DAGs;
+— activer ou désactiver un DAG;
+5
+===== PAGE 6 =====
+Atelier Big Data Apache Airflow
+— déclencher un DAG manuellement;
+— visualiser le graphe des tâches;
+— consulter les logs;
+— voir les erreurs;
+— relancer une tâche échouée.
+3 Installation d’Apache Airflow avec Docker
+3.1 Prérequis
+Avant de commencer, il faut avoir installé :
+— Docker Desktop;
+— Docker Compose;
+— Visual Studio Code ou un autre éditeur;
+— un navigateur Web.
+Remarque
+Il est recommandé d’avoir au moins 4 Go de mémoire disponible pour lancer Airflow
+correctement avec Docker.
+3.2 Créer le dossier de travail
+Créer un dossier nomméatelier-airflow.
+mkdir atelier-airflow
+cd atelier-airflow
+3.3 Créer les dossiers nécessaires
+Créer les dossiers utilisés par Airflow :
+mkdir dags
+mkdir logs
+mkdir plugins
+mkdir config
+mkdir data
+3.4 Créer le fichier Docker Compose
+Dans le dossieratelier-airflow, créer le fichier suivant :
+docker-compose.yaml
+6
+===== PAGE 7 =====
+Atelier Big Data Apache Airflow
+Dossier Rôle
+dags Contient les fichiers Python des DAGs.
+logs Contient les logs d’exécution.
+plugins Contient les extensions personnalisées.
+config Contient des fichiers de configuration.
+data Contient les fichiers de données manipulés par les DAGs.
+Ajouter le contenu suivant :
+services:
+postgres:
+image: postgres:13
+environment:
+POSTGRES_USER: airflow
+POSTGRES_PASSWORD: airflow
+POSTGRES_DB: airflow
+airflow-webserver:
+image: apache/airflow:2.8.1
+depends_on:
+- postgres
+environment:
+AIRFLOW__CORE__EXECUTOR: LocalExecutor
+AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:
+airflow@postgres/airflow
+AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+volumes:
+- ./dags:/opt/airflow/dags
+- ./logs:/opt/airflow/logs
+- ./plugins:/opt/airflow/plugins
+- ./data:/opt/airflow/data
+ports:
+- "8080:8080"
+command: webserver
+airflow-scheduler:
+image: apache/airflow:2.8.1
+depends_on:
+- airflow-webserver
+environment:
+AIRFLOW__CORE__EXECUTOR: LocalExecutor
+AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:
+airflow@postgres/airflow
+7
+===== PAGE 8 =====
+Atelier Big Data Apache Airflow
+AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+volumes:
+- ./dags:/opt/airflow/dags
+- ./logs:/opt/airflow/logs
+- ./plugins:/opt/airflow/plugins
+- ./data:/opt/airflow/data
+command: scheduler
+3.5 Initialiser Airflow
+Exécuter la commande suivante :
+docker compose run airflow-webserver airflow db init
+Cette commande initialise l’environnement Airflow.
+3.6 Créer un utilisateur Airflow
+Créer l’utilisateur administrateur pour accéder à l’interface Web :
+docker compose run airflow-webserver airflow users create \
+--username airflow \
+--password airflow \
+--firstname Airflow \
+--lastname Admin \
+--role Admin \
+--email admin@airflow.local
+3.7 Lancer Airflow
+Lancer Airflow en arrière-plan :
+docker compose up -d
+Vérifier que les conteneurs sont lancés :
+docker ps
+3.8 Accéder à l’interface Web
+Ouvrir le navigateur à l’adresse suivante :
+http://localhost:8080
+Identifiants :
+8
+===== PAGE 9 =====
+Atelier Big Data Apache Airflow
+Utilisateur Mot de passe
+airflow airflow
+4 Premier DAG : comprendre la logique d’Airflow avec
+PythonOperator
+4.1 Objectif
+Dans cette partie, vous allez créer un premier DAG très simple.
+Ce DAG contient trois tâches :
+1. début du pipeline;
+2. traitement;
+3. fin du pipeline.
+L’objectif n’est pas encore de traiter des données, mais de comprendre comment Airflow
+organise les tâches avecPythonOperator.
+4.2 Créer le fichier du DAG
+Dans le dossierdags, créer le fichier suivant :
+mon_premier_dag.py
+Ajouter le code suivant :
+1import pendulum
+2
+3from airflow import DAG
+4from airflow.operators.python import PythonOperator
+5
+6
+7def debut_pipeline():
+8print("Debut du pipeline Big Data")
+9
+10
+11def traitement_pipeline():
+12print("Traitement en cours")
+13print("Simulation d’une etape de traitement de donnees")
+14
+15
+16def fin_pipeline():
+17print("Fin du pipeline Big Data")
+9
+===== PAGE 10 =====
+Atelier Big Data Apache Airflow
+18
+19
+20with DAG(
+21dag_id="mon_premier_dag",
+22start_date=pendulum.datetime(2026, 1, 1, tz="UTC"),
+23schedule=None,
+24catchup=False,
+25tags=["initiation", "python-operator"],
+26) as dag:
+27
+28debut = PythonOperator(
+29task_id="debut",
+30python_callable=debut_pipeline,
+31)
+32
+33traitement = PythonOperator(
+34task_id="traitement",
+35python_callable=traitement_pipeline,
+36)
+37
+38fin = PythonOperator(
+39task_id="fin",
+40python_callable=fin_pipeline,
+41)
+42
+43debut >> traitement >> fin
+4.3 Explication
+Élément Signification
+dag_id Nom du DAG affiché dans Airflow.
+start_date Date à partir de laquelle le DAG peut être exécuté.
+schedule=None Le DAG est déclenché manuellement.
+catchup=False Airflow ne rattrape pas les anciennes exécutions.
+PythonOperator Permet d’exécuter une fonction Python.
+python_callable Indique la fonction Python à exécuter.
+debut » traitement » fin Définit l’ordre d’exécution des tâches.
+Remarque
+Le symbole»signifie que la tâche à gauche doit s’exécuter avant la tâche à droite.
+10
+===== PAGE 11 =====
+Atelier Big Data Apache Airflow
+5 Exécuter le premier DAG
+Travail demandé
+Réaliser les étapes suivantes :
+1. Ouvrir l’interface Web d’Airflow.
+2. Chercher le DAGmon_premier_dag.
+3. Activer le DAG.
+4. Déclencher le DAG manuellement.
+5. Ouvrir la vueGraph.
+6. Observer l’ordre des tâches.
+7. Vérifier que les tâches deviennent vertes.
+8. Ouvrir les logs de chaque tâche.
+5.1 Interprétation
+Si les trois tâches sont vertes, cela signifie que le pipeline s’est exécuté correctement.
+Si une tâche est rouge, cela signifie qu’elle a échoué. Il faut alors consulter les logs pour
+comprendre l’erreur.
+6 Deuxième DAG : simulation d’un pipeline Big Data
+6.1 Objectif
+Dans cette partie, vous allez créer un DAG qui simule un pipeline Big Data classique.
+Le pipeline contient les étapes suivantes :
+1. ingestion des données;
+2. stockage dans une zone brute;
+3. validation des données;
+4. transformation des données;
+5. traitement analytique;
+6. chargement des résultats;
+7. génération d’un rapport final.
+6.2 Créer le fichier du DAG
+Dans le dossierdags, créer le fichier suivant :
+11
+===== PAGE 12 =====
+Atelier Big Data Apache Airflow
+pipeline_big_data_python.py
+Ajouter le code suivant :
+1import csv
+2import json
+3import os
+4import pendulum
+5
+6from airflow import DAG
+7from airflow.operators.python import PythonOperator
+8
+9
+10DATA_DIR = "/opt/airflow/data"
+11RAW_FILE = f"{DATA_DIR}/ventes_raw.csv"
+12CLEAN_FILE = f"{DATA_DIR}/ventes_clean.csv"
+13RESULT_FILE = f"{DATA_DIR}/resultats_ventes.json"
+14REPORT_FILE = f"{DATA_DIR}/rapport_pipeline.txt"
+15
+16
+17def ingestion_donnees():
+18"""
+19Cette tache simule l’ingestion de donnees depuis une source externe.
+20Dans un vrai projet, la source peut etre une API, une base de donnees,
+21Kafka, un fichier CSV ou un systeme transactionnel.
+22"""
+23
+24os.makedirs(DATA_DIR, exist_ok=True)
+25
+26ventes = [
+27["id_vente", "ville", "produit", "prix", "quantite"],
+28[1, "Casablanca", "PC", 8000, 2],
+29[2, "Rabat", "Clavier", 300, 5],
+30[3, "Marrakech", "Souris", 150, 10],
+31[4, "Casablanca", "Ecran", 2500, 3],
+32[5, "Tanger", "PC", 8500, 1],
+33[6, "Rabat", "Ecran", 2300, 2],
+34]
+35
+36with open(RAW_FILE, mode="w", newline="", encoding="utf-8") as file:
+37writer = csv.writer(file)
+38writer.writerows(ventes)
+39
+12
+===== PAGE 13 =====
+Atelier Big Data Apache Airflow
+40print(f"Ingestion terminee. Fichier cree : {RAW_FILE}")
+41
+42
+43def stockage_zone_brute():
+44"""
+45Cette tache simule le stockage des donnees dans une zone brute.
+46Dans un vrai pipeline Big Data, cette zone peut etre HDFS, MinIO,
+47Amazon S3 ou un Data Lake.
+48"""
+49
+50if not os.path.exists(RAW_FILE):
+51raise FileNotFoundError("Le fichier brut n’existe pas.")
+52
+53taille = os.path.getsize(RAW_FILE)
+54
+55print("Stockage dans la zone brute termine.")
+56print(f"Fichier brut : {RAW_FILE}")
+57print(f"Taille du fichier : {taille} octets")
+58
+59
+60def validation_donnees():
+61"""
+62Cette tache verifie que les donnees existent et que les colonnes
+63attendues sont presentes.
+64"""
+65
+66if not os.path.exists(RAW_FILE):
+67raise FileNotFoundError("Le fichier de donnees est introuvable.")
+68
+69with open(RAW_FILE, mode="r", encoding="utf-8") as file:
+70reader = csv.reader(file)
+71header = next(reader)
+72
+73colonnes_attendues = ["id_vente", "ville", "produit", "prix", "quantite"]
+74
+75if header != colonnes_attendues:
+76raise ValueError("Le schema du fichier est incorrect.")
+77
+78print("Validation terminee avec succes.")
+79print(f"Colonnes detectees : {header}")
+80
+81
+13
+===== PAGE 14 =====
+Atelier Big Data Apache Airflow
+82def transformation_donnees():
+83"""
+84Cette tache simule le nettoyage et la transformation des donnees.
+85Elle calcule une nouvelle colonne : montant = prix * quantite.
+86"""
+87
+88lignes_nettoyees = []
+89
+90with open(RAW_FILE, mode="r", encoding="utf-8") as input_file:
+91reader = csv.DictReader(input_file)
+92
+93for row in reader:
+94prix = float(row["prix"])
+95quantite = int(row["quantite"])
+96montant = prix * quantite
+97
+98lignes_nettoyees.append({
+99"id_vente": row["id_vente"],
+100"ville": row["ville"],
+101"produit": row["produit"],
+102"prix": prix,
+103"quantite": quantite,
+104"montant": montant
+105})
+106
+107with open(CLEAN_FILE, mode="w", newline="", encoding="utf-8") as output_file:
+108fieldnames = ["id_vente", "ville", "produit", "prix", "quantite", "montant"
+]
+109writer = csv.DictWriter(output_file, fieldnames=fieldnames)
+110writer.writeheader()
+111writer.writerows(lignes_nettoyees)
+112
+113print("Transformation terminee.")
+114print(f"Fichier nettoye genere : {CLEAN_FILE}")
+115
+116
+117def traitement_analytique():
+118"""
+119Cette tache simule un traitement analytique Big Data.
+120Elle calcule le chiffre d’affaires total par ville.
+121"""
+122
+14
+===== PAGE 15 =====
+Atelier Big Data Apache Airflow
+123ca_par_ville = {}
+124
+125with open(CLEAN_FILE, mode="r", encoding="utf-8") as file:
+126reader = csv.DictReader(file)
+127
+128for row in reader:
+129ville = row["ville"]
+130montant = float(row["montant"])
+131ca_par_ville[ville] = ca_par_ville.get(ville, 0) + montant
+132
+133with open(RESULT_FILE, mode="w", encoding="utf-8") as file:
+134json.dump(ca_par_ville, file, indent=4, ensure_ascii=False)
+135
+136print("Traitement analytique termine.")
+137print("Chiffre d’affaires par ville :")
+138print(ca_par_ville)
+139
+140
+141def chargement_resultats():
+142"""
+143Cette tache simule le chargement des resultats dans une base analytique
+144ou un Data Warehouse.
+145"""
+146
+147if not os.path.exists(RESULT_FILE):
+148raise FileNotFoundError("Le fichier des resultats est introuvable.")
+149
+150print("Chargement des resultats termine.")
+151print(f"Resultats disponibles dans : {RESULT_FILE}")
+152
+153
+154def generation_rapport():
+155"""
+156Cette tache genere un petit rapport final du pipeline.
+157"""
+158
+159with open(RESULT_FILE, mode="r", encoding="utf-8") as file:
+160resultats = json.load(file)
+161
+162with open(REPORT_FILE, mode="w", encoding="utf-8") as report:
+163report.write("Rapport du pipeline Big Data\n")
+164report.write("============================\n\n")
+15
+===== PAGE 16 =====
+Atelier Big Data Apache Airflow
+165
+166for ville, ca in resultats.items():
+167report.write(f"{ville} : {ca} DH\n")
+168
+169print("Rapport final genere.")
+170print(f"Fichier rapport : {REPORT_FILE}")
+171
+172
+173with DAG(
+174dag_id="pipeline_big_data_python",
+175start_date=pendulum.datetime(2026, 1, 1, tz="UTC"),
+176schedule=None,
+177catchup=False,
+178tags=["big-data", "python-operator", "pipeline"],
+179) as dag:
+180
+181ingestion = PythonOperator(
+182task_id="ingestion_donnees",
+183python_callable=ingestion_donnees,
+184)
+185
+186stockage = PythonOperator(
+187task_id="stockage_zone_brute",
+188python_callable=stockage_zone_brute,
+189)
+190
+191validation = PythonOperator(
+192task_id="validation_donnees",
+193python_callable=validation_donnees,
+194)
+195
+196transformation = PythonOperator(
+197task_id="transformation_donnees",
+198python_callable=transformation_donnees,
+199)
+200
+201traitement = PythonOperator(
+202task_id="traitement_analytique",
+203python_callable=traitement_analytique,
+204)
+205
+206chargement = PythonOperator(
+16
+===== PAGE 17 =====
+Atelier Big Data Apache Airflow
+207task_id="chargement_resultats",
+208python_callable=chargement_resultats,
+209)
+210
+211rapport = PythonOperator(
+212task_id="generation_rapport",
+213python_callable=generation_rapport,
+214)
+215
+216ingestion >> stockage >> validation >> transformation >> traitement >>
+chargement >> rapport
+6.3 Rôle de chaque tâche
+Tâche Rôle dans un pipeline Big Data
+ingestion_donnees Simule la récupération des données depuis une source
+externe.
+stockage_zone_brute Simule le stockage des données dans une zone brute du
+Data Lake.
+validation_donnees Vérifie l’existence du fichier et la structure des colonnes.
+transformation_donnees Nettoie les données et ajoute une colonne calculée.
+traitement_analytique Calcule des indicateurs analytiques.
+chargement_resultats Simule le chargement vers une base analytique ou un
+Data Warehouse.
+generation_rapport Génère un rapport final exploitable.
+Travail demandé
+Exécuter le DAGpipeline_big_data_python, puis répondre aux questions sui-
+vantes :
+1. Quelle est la première tâche exécutée?
+2. Quelle est la dernière tâche exécutée?
+3. Quelle tâche crée le fichier CSV brut?
+4. Quelle tâche vérifie le schéma des données?
+5. Quelle tâche calcule le chiffre d’affaires par ville?
+6. Où peut-on voir les messages affichés par les fonctions Python?
+17
+===== PAGE 18 =====
+Atelier Big Data Apache Airflow
+7 Comprendre les logs
+Les logs sont très importants dans Airflow.
+Ils permettent de comprendre ce qui s’est passé pendant l’exécution d’une tâche.
+Dans cette version, les messages ne viennent pas de la commandeecho, mais de la
+fonction Pythonprint().
+7.1 Exemple
+Dans le DAG précédent, la tâchevalidation_donneesexécute :
+1print("Validation terminee avec succes.")
+Le message correspondant doit apparaître dans les logs de la tâche.
+Travail demandé
+Pour chaque tâche du DAGpipeline_big_data_python, consulter les logs et vérifier
+que le message affiché correspond à l’étape attendue.
+8 Planification automatique
+Jusqu’à maintenant, les DAGs sont déclenchés manuellement avec :
+1schedule=None
+Pour exécuter automatiquement un DAG chaque jour, on peut utiliser :
+1schedule="@daily"
+Pour exécuter un DAG toutes les heures :
+1schedule="@hourly"
+Pour exécuter un DAG tous les jours à 2h du matin :
+1schedule="0 2 * * *"
+Travail demandé
+Modifier le DAGpipeline_big_data_pythonpour utiliser une planification quoti-
+dienne avec :
+schedule="@daily"
+Observer ensuite dans l’interface Airflow le champ indiquant la prochaine exécution.
+18
+===== PAGE 19 =====
+Atelier Big Data Apache Airflow
+Remarque
+Après modification d’un fichier DAG, Airflow peut prendre quelques secondes avant
+de détecter les changements.
+9 Créer volontairement une erreur
+9.1 Objectif
+Dans cette partie, vous allez provoquer volontairement une erreur pour comprendre le
+comportement d’Airflow.
+AvecPythonOperator, on peut provoquer une erreur avec l’instruction :
+1raise Exception("Message d’erreur")
+Modifier temporairement la fonctionvalidation_donneescomme suit :
+1def validation_donnees():
+2raise Exception("Erreur volontaire : les donnees ne sont pas valides.")
+Travail demandé
+Réaliser les étapes suivantes :
+1. Modifier temporairement la fonctionvalidation_donnees.
+2. Sauvegarder le fichier.
+3. Déclencher le DAG.
+4. Observer la tâche en erreur dans la vueGraph.
+5. Consulter les logs de la tâche échouée.
+6. Corriger la fonction.
+7. Relancer le DAG.
+9.2 Interprétation
+Si une tâche échoue, les tâches suivantes ne s’exécutent pas si elles dépendent de cette
+tâche.
+Exemple :
+ingestion→validation→transformation
+Sivalidationéchoue, alorstransformationne s’exécute pas.
+19
+===== PAGE 20 =====
+Atelier Big Data Apache Airflow
+10 Retries : relancer automatiquement une tâche
+Dans certains cas, une tâche peut échouer temporairement.
+Exemples :
+— serveur indisponible;
+— fichier pas encore arrivé;
+— problème réseau;
+— base de données momentanément indisponible.
+Airflow peut relancer automatiquement une tâche grâce auxretries.
+Exemple :
+1from datetime import timedelta
+2
+3with DAG(
+4dag_id="pipeline_big_data_python",
+5start_date=pendulum.datetime(2026, 1, 1, tz="UTC"),
+6schedule=None,
+7catchup=False,
+8default_args={
+9"retries": 2,
+10"retry_delay": timedelta(minutes=1),
+11},
+12tags=["big-data", "python-operator"],
+13) as dag:
+Cela signifie :
+— Airflow relance la tâche en cas d’échec;
+— le nombre maximal de nouvelles tentatives est 2;
+— Airflow attend 1 minute entre deux tentatives.
+11 Dépendances parallèles
+Un DAG n’est pas toujours linéaire.
+Après une même tâche, plusieurs traitements peuvent être exécutés en parallèle.
+Exemple :
+preparation→validation→
+
+
+
+traitement_par_ville
+traitement_par_produit
+→rapport_final
+11.1 Créer un DAG parallèle
+Dans le dossierdags, créer le fichier :
+20
+===== PAGE 21 =====
+Atelier Big Data Apache Airflow
+pipeline_big_data_parallele.py
+Ajouter le code suivant :
+1import csv
+2import json
+3import os
+4import pendulum
+5
+6from airflow import DAG
+7from airflow.operators.python import PythonOperator
+8
+9
+10DATA_DIR = "/opt/airflow/data"
+11CLEAN_FILE = f"{DATA_DIR}/ventes_clean.csv"
+12RESULT_VILLE = f"{DATA_DIR}/resultat_par_ville.json"
+13RESULT_PRODUIT = f"{DATA_DIR}/resultat_par_produit.json"
+14REPORT_FILE = f"{DATA_DIR}/rapport_parallel.txt"
+15
+16
+17def preparation_donnees():
+18os.makedirs(DATA_DIR, exist_ok=True)
+19
+20ventes = [
+21["id_vente", "ville", "produit", "prix", "quantite", "montant"],
+22[1, "Casablanca", "PC", 8000, 2, 16000],
+23[2, "Rabat", "Clavier", 300, 5, 1500],
+24[3, "Marrakech", "Souris", 150, 10, 1500],
+25[4, "Casablanca", "Ecran", 2500, 3, 7500],
+26[5, "Tanger", "PC", 8500, 1, 8500],
+27[6, "Rabat", "Ecran", 2300, 2, 4600],
+28]
+29
+30with open(CLEAN_FILE, mode="w", newline="", encoding="utf-8") as file:
+31writer = csv.writer(file)
+32writer.writerows(ventes)
+33
+34print("Donnees preparees avec succes.")
+35
+36
+37def validation_donnees():
+38if not os.path.exists(CLEAN_FILE):
+39raise FileNotFoundError("Le fichier nettoye n’existe pas.")
+21
+===== PAGE 22 =====
+Atelier Big Data Apache Airflow
+40
+41print("Validation reussie.")
+42
+43
+44def traitement_par_ville():
+45resultats = {}
+46
+47with open(CLEAN_FILE, mode="r", encoding="utf-8") as file:
+48reader = csv.DictReader(file)
+49
+50for row in reader:
+51ville = row["ville"]
+52montant = float(row["montant"])
+53resultats[ville] = resultats.get(ville, 0) + montant
+54
+55with open(RESULT_VILLE, mode="w", encoding="utf-8") as file:
+56json.dump(resultats, file, indent=4, ensure_ascii=False)
+57
+58print("Traitement par ville termine.")
+59print(resultats)
+60
+61
+62def traitement_par_produit():
+63resultats = {}
+64
+65with open(CLEAN_FILE, mode="r", encoding="utf-8") as file:
+66reader = csv.DictReader(file)
+67
+68for row in reader:
+69produit = row["produit"]
+70montant = float(row["montant"])
+71resultats[produit] = resultats.get(produit, 0) + montant
+72
+73with open(RESULT_PRODUIT, mode="w", encoding="utf-8") as file:
+74json.dump(resultats, file, indent=4, ensure_ascii=False)
+75
+76print("Traitement par produit termine.")
+77print(resultats)
+78
+79
+80def generation_rapport_final():
+81with open(RESULT_VILLE, mode="r", encoding="utf-8") as file:
+22
+===== PAGE 23 =====
+Atelier Big Data Apache Airflow
+82par_ville = json.load(file)
+83
+84with open(RESULT_PRODUIT, mode="r", encoding="utf-8") as file:
+85par_produit = json.load(file)
+86
+87with open(REPORT_FILE, mode="w", encoding="utf-8") as report:
+88report.write("Rapport final du pipeline parallele\n")
+89report.write("==================================\n\n")
+90
+91report.write("Chiffre d’affaires par ville\n")
+92for ville, ca in par_ville.items():
+93report.write(f"{ville} : {ca} DH\n")
+94
+95report.write("\nChiffre d’affaires par produit\n")
+96for produit, ca in par_produit.items():
+97report.write(f"{produit} : {ca} DH\n")
+98
+99print("Rapport final genere avec succes.")
+100
+101
+102with DAG(
+103dag_id="pipeline_big_data_parallele",
+104start_date=pendulum.datetime(2026, 1, 1, tz="UTC"),
+105schedule=None,
+106catchup=False,
+107tags=["big-data", "parallelisme", "python-operator"],
+108) as dag:
+109
+110preparation = PythonOperator(
+111task_id="preparation_donnees",
+112python_callable=preparation_donnees,
+113)
+114
+115validation = PythonOperator(
+116task_id="validation_donnees",
+117python_callable=validation_donnees,
+118)
+119
+120analyse_ville = PythonOperator(
+121task_id="traitement_par_ville",
+122python_callable=traitement_par_ville,
+123)
+23
+===== PAGE 24 =====
+Atelier Big Data Apache Airflow
+124
+125analyse_produit = PythonOperator(
+126task_id="traitement_par_produit",
+127python_callable=traitement_par_produit,
+128)
+129
+130rapport = PythonOperator(
+131task_id="generation_rapport_final",
+132python_callable=generation_rapport_final,
+133)
+134
+135preparation >> validation
+136validation >> [analyse_ville, analyse_produit]
+137[analyse_ville, analyse_produit] >> rapport
+Travail demandé
+Exécuter le DAGpipeline_big_data_parallele, puis répondre aux questions sui-
+vantes :
+1. Quelles tâches sont exécutées avant le parallélisme?
+2. Quelles tâches peuvent s’exécuter en parallèle?
+3. Quelle tâche attend la fin des deux traitements?
+4. Comment le parallélisme est-il représenté dans la vueGraph?
+12 Travail à faire
+12.1 Contexte
+Une administration souhaite automatiser un petit pipeline Big Data pour traiter les
+inscriptions des étudiants.
+Le pipeline doit simuler les étapes suivantes :
+1. réception du fichier des étudiants;
+2. stockage du fichier dans une zone brute;
+3. validation du fichier;
+4. nettoyage des données;
+5. affectation des étudiants aux groupes;
+6. génération de statistiques;
+7. génération du rapport final.
+24
+===== PAGE 25 =====
+Atelier Big Data Apache Airflow
+12.2 Travail demandé
+Travail demandé
+Créer un DAG nommé :
+pipeline_inscription_etudiants
+Le DAG doit utiliser uniquementPythonOperator.
+Il doit contenir au minimum les tâches suivantes :
+1.reception_fichier
+2.stockage_zone_brute
+3.validation_fichier
+4.nettoyage_donnees
+5.affectation_groupes
+6.generation_statistiques
+7.rapport_final
+12.3 Ordre attendu
+Le DAG doit respecter l’ordre suivant :
+reception_fichier→stockage_zone_brute→validation_fichier→
+nettoyage_donnees
+Après la tâchenettoyage_donnees, deux tâches doivent s’exécuter en parallèle :
+—affectation_groupes
+—generation_statistiques
+La tâcherapport_finaldoit s’exécuter après la fin des deux tâches parallèles.
+nettoyage_donnees→
+
+
+
+af f ectation_groupes
+generation_statistiques
+→rapport_final
+12.4 Consignes
+— Chaque tâche doit être une fonction Python.
+— Chaque fonction doit afficher un message avecprint().
+— Le DAG doit être visible dans l’interface Airflow.
+— Le DAG doit s’exécuter sans erreur.
+— Les logs de chaque tâche doivent être consultables.
+25
+===== PAGE 26 =====
+Atelier Big Data Apache Airflow
+12.5 Aide : structure minimale
+1import pendulum
+2
+3from airflow import DAG
+4from airflow.operators.python import PythonOperator
+5
+6
+7def reception_fichier():
+8print("Reception du fichier des etudiants")
+9
+10
+11def stockage_zone_brute():
+12print("Stockage du fichier dans la zone brute")
+13
+14
+15def validation_fichier():
+16print("Validation du fichier des etudiants")
+17
+18
+19def nettoyage_donnees():
+20print("Nettoyage des donnees")
+21
+22
+23def affectation_groupes():
+24print("Affectation des etudiants aux groupes")
+25
+26
+27def generation_statistiques():
+28print("Generation des statistiques")
+29
+30
+31def rapport_final():
+32print("Generation du rapport final")
+33
+34
+35with DAG(
+36dag_id="pipeline_inscription_etudiants",
+37start_date=pendulum.datetime(2026, 1, 1, tz="UTC"),
+38schedule=None,
+39catchup=False,
+40tags=["mini-projet", "python-operator"],
+26
+===== PAGE 27 =====
+Atelier Big Data Apache Airflow
+41) as dag:
+42
+43reception = PythonOperator(
+44task_id="reception_fichier",
+45python_callable=reception_fichier,
+46)
+47
+48stockage = PythonOperator(
+49task_id="stockage_zone_brute",
+50python_callable=stockage_zone_brute,
+51)
+52
+53validation = PythonOperator(
+54task_id="validation_fichier",
+55python_callable=validation_fichier,
+56)
+57
+58nettoyage = PythonOperator(
+59task_id="nettoyage_donnees",
+60python_callable=nettoyage_donnees,
+61)
+62
+63affectation = PythonOperator(
+64task_id="affectation_groupes",
+65python_callable=affectation_groupes,
+66)
+67
+68statistiques = PythonOperator(
+69task_id="generation_statistiques",
+70python_callable=generation_statistiques,
+71)
+72
+73rapport = PythonOperator(
+74task_id="rapport_final",
+75python_callable=rapport_final,
+76)
+77
+78reception >> stockage >> validation >> nettoyage
+79nettoyage >> [affectation, statistiques]
+80[affectation, statistiques] >> rapport
+27
+===== PAGE 28 =====
+Atelier Big Data Apache Airflow
+13 Livrables
+Travail demandé
+À la fin de l’atelier, rendre les éléments suivants :
+1. le fichiermon_premier_dag.py;
+2. le fichierpipeline_big_data_python.py;
+3. le fichierpipeline_big_data_parallele.py;
+4. le fichier du mini-projetpipeline_inscription_etudiants.py;
+5. une capture de la liste des DAGs dans l’interface Airflow;
+6. une capture de la vueGraphd’un DAG réussi;
+7. une capture des logs d’une tâchePythonOperator;
+8. une courte réponse aux questions de compréhension.
+14 Commandes utiles
+Commande Rôle
+docker compose up -d Lancer Airflow en arrière-plan.
+docker compose down Arrêter Airflow.
+docker ps Voir les conteneurs actifs.
+docker compose logs
+airflow-scheduler
+Voir les logs du scheduler.
+docker compose logs
+airflow-webserver
+Voir les logs du webserver.
+docker compose run
+airflow-webserver airflow
+dags list
+Lister les DAGs.
+docker compose run
+airflow-webserver airflow
+tasks list mon_premier_dag
+Lister les tâches d’un DAG.
+docker compose down
+–volumes –remove-orphans
+Supprimer l’environnement Airflow et les volumes
+associés.
+28

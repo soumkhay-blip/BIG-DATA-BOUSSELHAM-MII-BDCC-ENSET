@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Compteur de clics - Kafka Streams</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; margin-top: 60px; }
+        button { font-size: 20px; padding: 12px 28px; cursor: pointer; }
+        pre { display: inline-block; text-align: left; background: #f4f4f4;
+              padding: 16px; border-radius: 8px; margin-top: 24px; }
+    </style>
+</head>
+<body>
+    <h1>TP5 - Comptage de clics</h1>
+    <button onclick="envoyerClic()">Cliquez ici</button>
+    <h3>Compteurs (mise a jour automatique) :</h3>
+    <pre id="resultat">...</pre>
+
+    <script>
+        async function envoyerClic() {
+            // utilisateur aleatoire parmi user1..user3 (pour la variante par utilisateur)
+            const user = "user" + (1 + Math.floor(Math.random() * 3));
+            await fetch("/clicks?userId=" + user, { method: "POST" });
+            rafraichir();
+        }
+        async function rafraichir() {
+            const r = await fetch("/clicks/count");
+            document.getElementById("resultat").textContent =
+                JSON.stringify(await r.json(), null, 2);
+        }
+        setInterval(rafraichir, 1000);
+        rafraichir();
+    </script>
+</body>
+</html>
